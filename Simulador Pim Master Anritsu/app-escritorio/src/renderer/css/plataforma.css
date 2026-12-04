@@ -1,0 +1,132 @@
+/* Plataforma de escritorio: registro de alumnos e historial de prácticas (14-plataforma.js).
+   Clases propias con prefijo "plt-" para no depender de Tailwind ni interferir con el simulador. */
+
+.plt-hbtn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 8px;
+  font-size: 12px; font-weight: 700; color: #fff; border: 1px solid #475569; background: #1e293b;
+  cursor: pointer; box-shadow: 0 1px 2px rgb(0 0 0 / .3); transition: background .15s; max-width: 280px;
+}
+.plt-hbtn:hover { background: #334155; }
+.plt-hbtn .plt-nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plt-hbtn-aviso { border-color: #f59e0b; color: #fde68a; background: #422006; }
+.plt-hbtn-aviso:hover { background: #713f12; }
+.plt-punto { width: 8px; height: 8px; border-radius: 50%; background: #64748b; flex: none; }
+.plt-punto.plt-rec { background: #ef4444; box-shadow: 0 0 6px #ef4444; animation: plt-latido 1.4s infinite; }
+.plt-punto.plt-err { background: #f59e0b; }
+@keyframes plt-latido { 50% { opacity: .35; } }
+
+.plt-overlay {
+  position: fixed; inset: 0; z-index: 60; background: rgb(2 6 23 / .72); display: flex;
+  align-items: flex-start; justify-content: center; padding: 48px 16px; overflow-y: auto;
+}
+.plt-modal {
+  width: min(1080px, 100%); background: #0f172a; color: #e2e8f0; border: 1px solid #334155;
+  border-radius: 14px; box-shadow: 0 25px 50px -12px rgb(0 0 0 / .6); font-size: 13px;
+}
+.plt-modal-sm { width: min(460px, 100%); }
+.plt-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-bottom: 1px solid #1e293b; }
+.plt-cab h2 { margin: 0; font-size: 16px; font-weight: 800; color: #fff; }
+.plt-cuerpo { padding: 16px 18px; }
+.plt-pie { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 18px; border-top: 1px solid #1e293b; }
+.plt-x { background: none; border: none; color: #94a3b8; font-size: 22px; line-height: 1; cursor: pointer; padding: 0 4px; }
+.plt-x:hover { color: #fff; }
+
+.plt-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.plt-barra .plt-esp { flex: 1; }
+.plt-activo { padding: 8px 12px; border-radius: 8px; background: #052e2b; border: 1px solid #0f766e; color: #99f6e4; margin-bottom: 12px; }
+.plt-activo.plt-ninguno { background: #422006; border-color: #b45309; color: #fde68a; }
+
+.plt-btn {
+  padding: 6px 12px; border-radius: 7px; border: 1px solid #475569; background: #1e293b; color: #e2e8f0;
+  font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.plt-btn:hover { background: #334155; }
+.plt-btn:disabled { opacity: .45; cursor: default; }
+.plt-btn-pri { background: #059669; border-color: #10b981; color: #fff; }
+.plt-btn-pri:hover { background: #10b981; }
+.plt-btn-peligro { background: #7f1d1d; border-color: #b91c1c; color: #fecaca; }
+.plt-btn-peligro:hover { background: #991b1b; }
+.plt-btn-sm { padding: 3px 8px; font-size: 11px; }
+
+.plt input, .plt select {
+  user-select: text; -webkit-user-select: text; background: #020617; color: #f1f5f9; border: 1px solid #475569;
+  border-radius: 7px; padding: 6px 10px; font: inherit; font-size: 13px; min-width: 0;
+}
+.plt input:focus, .plt select:focus { outline: 2px solid #10b981; outline-offset: 0; border-color: #10b981; }
+.plt label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #94a3b8; font-weight: 600; }
+.plt-form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.plt-error { color: #fca5a5; background: #450a0a; border: 1px solid #7f1d1d; border-radius: 7px; padding: 8px 10px; margin-top: 12px; }
+.plt-ok { color: #a7f3d0; background: #022c22; border: 1px solid #065f46; border-radius: 7px; padding: 8px 10px; margin-top: 12px; }
+.plt-nota { color: #94a3b8; font-size: 12px; }
+
+.plt-tabla-cont { max-height: 56vh; overflow: auto; border: 1px solid #1e293b; border-radius: 8px; }
+.plt-tabla { width: 100%; border-collapse: collapse; }
+.plt-tabla th { position: sticky; top: 0; background: #1e293b; color: #94a3b8; font-size: 11px; text-transform: uppercase;
+  letter-spacing: .03em; text-align: left; padding: 8px 10px; font-weight: 700; }
+.plt-tabla td { padding: 7px 10px; border-top: 1px solid #1e293b; vertical-align: middle; }
+.plt-tabla tr.plt-fila-activa td { background: #052e2b; }
+.plt-tabla tbody tr:hover td { background: #111c33; }
+.plt-tabla .plt-num { text-align: right; font-variant-numeric: tabular-nums; }
+.plt-acciones { display: flex; gap: 4px; justify-content: flex-end; flex-wrap: wrap; }
+.plt-vacio { padding: 28px; text-align: center; color: #64748b; }
+
+.plt-chip { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.plt-chip-ok { background: #064e3b; color: #6ee7b7; }
+.plt-chip-warn { background: #451a03; color: #fcd34d; }
+.plt-chip-err { background: #450a0a; color: #fca5a5; }
+.plt-chip-curso { background: #0c4a6e; color: #7dd3fc; }
+
+.plt-mapa { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 14px; }
+.plt-esc { min-width: 44px; text-align: center; padding: 6px 8px; border-radius: 8px; font-weight: 800; font-size: 12px;
+  border: 1px solid #334155; background: #0b1220; color: #64748b; }
+.plt-esc.plt-esc-ok { background: #064e3b; border-color: #10b981; color: #d1fae5; }
+.plt-esc.plt-esc-int { background: #451a03; border-color: #b45309; color: #fde68a; }
+
+.plt-det { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+.plt-det div { background: #0b1220; border: 1px solid #1e293b; border-radius: 8px; padding: 8px 10px; }
+.plt-det b { display: block; color: #94a3b8; font-size: 11px; font-weight: 600; margin-bottom: 2px; }
+.plt-h3 { font-size: 13px; font-weight: 800; color: #fff; margin: 14px 0 6px; }
+.plt-lista { margin: 0; padding-left: 20px; }
+.plt-lista li { margin: 3px 0; }
+
+/* ---------------------------------------------------------------------------------------------
+   Modo dos pantallas (menú Ver › Modo dos pantallas, Ctrl+Mayús+D).
+   La ventana ocupa los dos monitores; --plt-f = fracción de la ventana que ocupa la pantalla izquierda.
+   plt-dos-izq: analizador en la pantalla izquierda; LAB + banco en la derecha. plt-dos-der: al revés.
+   Solo se recolocan los bloques existentes (main y section pasan a display:contents).
+   --------------------------------------------------------------------------------------------- */
+body.plt-dos {
+  display: grid !important; padding: 0 !important; height: 100vh; overflow: hidden;
+  grid-template-rows: auto minmax(0, 1fr); align-items: start;
+}
+body.plt-dos-izq { grid-template-columns: calc(var(--plt-f) * 100%) minmax(0, 1fr) minmax(0, 1fr); }
+body.plt-dos-der { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) calc((1 - var(--plt-f)) * 100%); }
+body.plt-dos > main, body.plt-dos > main > section { display: contents; }
+
+/* Pantalla del analizador: cabecera + instrumento */
+body.plt-dos > header { grid-row: 1; max-width: none; width: auto; margin: 10px 12px 8px; }
+body.plt-dos > main > section > .anritsu-chassis {
+  /* ancho limitado por el alto disponible (el chasis mide ~0,66 × su ancho de alto) para que quepa entero */
+  grid-row: 2; align-self: start; justify-self: center;
+  width: min(calc(100% - 24px), calc((100vh - 92px) * 1.45), 1400px);
+  max-height: calc(100vh - 90px); overflow-y: auto !important;
+}
+body.plt-dos-izq > header, body.plt-dos-izq > main > section > .anritsu-chassis { grid-column: 1; }
+body.plt-dos-der > header, body.plt-dos-der > main > section > .anritsu-chassis { grid-column: 3; }
+
+/* Otra pantalla: panel LAB y banco de pruebas, cada uno con su propio desplazamiento */
+body.plt-dos #trainingSidebar, body.plt-dos .plt-banco {
+  grid-row: 1 / 3; align-self: stretch; width: auto !important; margin: 10px 8px !important;
+  max-height: calc(100vh - 20px); overflow-y: auto; min-width: 0;
+}
+body.plt-dos-izq #trainingSidebar { grid-column: 2; }
+body.plt-dos-izq .plt-banco { grid-column: 3; }
+body.plt-dos-der #trainingSidebar { grid-column: 1; }
+body.plt-dos-der .plt-banco { grid-column: 2; }
+/* Panel LAB oculto (botón Entrenamiento Guiado OFF): el banco ocupa toda la otra pantalla */
+body.plt-dos-izq:has(#trainingSidebar.hidden) .plt-banco { grid-column: 2 / 4; }
+body.plt-dos-der:has(#trainingSidebar.hidden) .plt-banco { grid-column: 1 / 3; }
+
+/* Ventanas de alumnos/historial: centradas en la pantalla de los paneles, no en la unión de las dos */
+body.plt-dos-izq .plt-overlay { left: calc(var(--plt-f) * 100%); }
+body.plt-dos-der .plt-overlay { right: calc((1 - var(--plt-f)) * 100%); }
