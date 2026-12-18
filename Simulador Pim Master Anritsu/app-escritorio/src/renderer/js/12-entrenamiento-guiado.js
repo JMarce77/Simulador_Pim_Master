@@ -101,13 +101,13 @@
             title: 'Paso 4: PIM vs. Time + Golpear Conector (Tap Test)',
             desc: 'Selecciona <strong>PIM vs. Time</strong>, activa <strong>Test (Measure)</strong> y pulsa <strong>Golpear Conector (Tap Test)</strong> detectando el fallo (FAIL).',
             hint: 'Cambia a "PIM vs. Time", pulsa "Test" y haz clic en "🔨 Golpear Conector (Tap Test)".',
-            check: () => state.pimSubMode === 'TIME' && state.isMeasuring && state.tapTestPerformed && state.activeFaultType === 'JUMPER_23_5M'
+            check: () => state.appMode === 'PIM' && state.pimSubMode === 'TIME' && state.isMeasuring && state.tapTestPerformed && state.activeFaultType === 'JUMPER_23_5M'
           },
           {
             title: 'Paso 5: Localizar a 23.5 m en Distance-to-PIM + Overlay DTF',
             desc: 'Ve a <strong>Distance-to-PIM</strong> con cable <strong>LDF4-50A (vp=0.880)</strong> y activa <strong>Trace Overlay → DTF</strong> para comprobar la coincidencia a 23.5 m.',
             hint: 'Selecciona "Distance-to-PIM" y pulsa "Trace Overlay" hasta que muestre DTF en cyan.',
-            check: () => state.pimSubMode === 'DTP' && state.cableType === 'LDF4-50A' && state.traceOverlayMode === 'DTF'
+            check: () => state.appMode === 'PIM' && state.pimSubMode === 'DTP' && state.cableType === 'LDF4-50A' && state.traceOverlayMode === 'DTF'
           },
           {
             title: 'Paso 6: Limpiar/Torquear Jumper (25 N·m) y Certificar PASS',
@@ -137,19 +137,19 @@
             title: 'Paso 1: Detectar PIM Errático / FAIL en PIM vs. Time',
             desc: 'Con el SUT conectado, ejecuta <strong>Test (Measure)</strong> en <strong>PIM vs. Time</strong> y observa la inestabilidad de nivel (&gt; −100 dBm).',
             hint: 'Pulsa el botón superior derecho "Test (Measure / Off)" en PIM vs. Time.',
-            check: () => state.pimSubMode === 'TIME' && state.isMeasuring && state.peakPimDbm > state.limitLineDbm
+            check: () => state.appMode === 'PIM' && state.pimSubMode === 'TIME' && state.isMeasuring && state.peakPimDbm > state.limitLineDbm
           },
           {
             title: 'Paso 2: Ir a Distance-to-PIM y fijar vp = 1.000 (Aire)',
             desc: 'Cambia a <strong>Distance-to-PIM (DTP)</strong> y, en el menú inferior <em>Distance</em>, selecciona <strong>vp = 1.000 (Aire)</strong>. La referencia y la medición deben hacerse con el <strong>mismo vp</strong>.',
             hint: 'Entra en "Distance-to-PIM", abre el menú inferior "Distance" y pulsa "vp = 1.000 (Aire)".',
-            check: () => state.pimSubMode === 'DTP' && state.cableType === 'AIRE'
+            check: () => state.appMode === 'PIM' && state.pimSubMode === 'DTP' && state.cableType === 'AIRE'
           },
           {
             title: 'Paso 3: Pegar Lana de Acero en Radomo y Guardar Traza de Referencia',
             desc: 'Pulsa <strong>🧶 Pegar Lana de Acero en Radomo</strong>, mide y pulsa <strong>Guardar Traza</strong> (activa <em>Trace Overlay → DTP</em>) con vp = 1.000.',
             hint: 'Con vp = 1.000, coloca la lana de acero y pulsa "Guardar Traza" en el submenú derecho.',
-            check: () => state.pimSubMode === 'DTP' && state.steelWoolOnRadome && state.traceOverlayMode === 'DTP' && state.savedDtpTrace !== null && state.savedDtpCable === 'AIRE'
+            check: () => state.appMode === 'PIM' && state.pimSubMode === 'DTP' && state.steelWoolOnRadome && state.traceOverlayMode === 'DTP' && state.savedDtpTrace !== null && state.savedDtpCable === 'AIRE'
           },
           {
             title: 'Paso 4: Retirar Lana de Acero y verificar ΔX ≈ 0 m',
@@ -157,7 +157,7 @@
             hint: 'Retira la lana de acero sin cambiar el vp y mira la lectura Δ1 de la cabecera superior.',
             check: () => {
               const d = computeDeltaDtpAuto();
-              return state.pimSubMode === 'DTP' && !state.steelWoolOnRadome && state.cableType === 'AIRE' && state.savedDtpCable === 'AIRE' && d && d.deltaX !== null && Math.abs(d.deltaX) < 0.6;
+              return state.appMode === 'PIM' && state.pimSubMode === 'DTP' && !state.steelWoolOnRadome && state.cableType === 'AIRE' && state.savedDtpCable === 'AIRE' && d && d.deltaX !== null && Math.abs(d.deltaX) < 0.6;
             }
           },
           {
@@ -189,19 +189,19 @@
             title: 'Paso 1: Confirmar PIM Constante (Estático + Tap Test) en PIM vs. Time',
             desc: 'Ejecuta <strong>PIM vs. Time</strong> y aplica <strong>Tap Test</strong>: notarás un FAIL constante (~−84 dBm) que no cambia al golpear cables.',
             hint: 'Inicia "Test (Measure)" en PIM vs. Time y pulsa "🔨 Golpear Conector (Tap Test)".',
-            check: () => state.pimSubMode === 'TIME' && state.isMeasuring && state.tapTestPerformed
+            check: () => state.appMode === 'PIM' && state.pimSubMode === 'TIME' && state.isMeasuring && state.tapTestPerformed
           },
           {
             title: 'Paso 2: Ir a Distance-to-PIM y fijar Prop Velocity vp = 1.000',
             desc: 'Cambia a <strong>Distance-to-PIM</strong> y configura <strong>vp = 1.000 (Aire)</strong> en el menú <em>Distance</em>: la distancia más allá de la antena se recorre por el aire, y la referencia y la medición deben usar el mismo vp.',
             hint: 'Entra en "Distance-to-PIM", abre el menú inferior "Distance" y pulsa "vp = 1.000 (Aire)".',
-            check: () => state.pimSubMode === 'DTP' && state.cableType === 'AIRE'
+            check: () => state.appMode === 'PIM' && state.pimSubMode === 'DTP' && state.cableType === 'AIRE'
           },
           {
             title: 'Paso 3: Marcar Radomo con Lana de Acero y Guardar Traza DTP',
             desc: 'Con vp = 1.000, pulsa <strong>🧶 Pegar Lana de Acero en Radomo</strong> y guarda la traza con <strong>Guardar Traza</strong>.',
             hint: 'Coloca la lana de acero y pulsa "Guardar Traza" en el submenú derecho.',
-            check: () => state.pimSubMode === 'DTP' && state.steelWoolOnRadome && state.traceOverlayMode === 'DTP' && state.savedDtpTrace !== null && state.savedDtpCable === 'AIRE'
+            check: () => state.appMode === 'PIM' && state.pimSubMode === 'DTP' && state.steelWoolOnRadome && state.traceOverlayMode === 'DTP' && state.savedDtpTrace !== null && state.savedDtpCable === 'AIRE'
           },
           {
             title: 'Paso 4: Retirar Lana de Acero y verificar ΔX = +3.2 m delante de la Antena',
@@ -209,7 +209,7 @@
             hint: 'Retira la lana de acero sin cambiar el vp y pulsa "Test (Measure)" para comparar la traza activa con la referencia blanca.',
             check: () => {
               const d = computeDeltaDtpAuto();
-              return state.pimSubMode === 'DTP' && state.isMeasuring && !state.steelWoolOnRadome && state.cableType === 'AIRE' && state.savedDtpCable === 'AIRE' && d && d.deltaX !== null && Math.abs(d.deltaX - 3.2) < 0.6;
+              return state.appMode === 'PIM' && state.pimSubMode === 'DTP' && state.isMeasuring && !state.steelWoolOnRadome && state.cableType === 'AIRE' && state.savedDtpCable === 'AIRE' && d && d.deltaX !== null && Math.abs(d.deltaX - 3.2) < 0.6;
             }
           },
           {
@@ -248,7 +248,7 @@
             title: 'Paso 3: Verificar PIM Residual con Carga de Bajo PIM y golpeo',
             desc: 'Con <strong>2 × 43 dBm</strong> e <strong>IM3</strong>, conecta <strong>Solo Carga Bajo PIM</strong>, inicia <strong>PIM vs. Time</strong> y pulsa <strong>🔨 Golpear Conector</strong> durante la prueba. El pico debe quedar <strong>≥ 10 dB por debajo del límite</strong> (≤ −110 dBm con límite −100 dBm).' + calImgHtml(['load'], 'h-16'),
             hint: 'Conecta "Solo Carga Bajo PIM", pulsa "Test" y golpea al menos una vez mientras mide. Espera 3 s.',
-            check: () => state.portAttachment === 'LOW_PIM_LOAD' && state.pimSubMode === 'TIME' && state.isMeasuring &&
+            check: () => state.portAttachment === 'LOW_PIM_LOAD' && state.appMode === 'PIM' && state.pimSubMode === 'TIME' && state.isMeasuring &&
               state.elapsedTime >= 3 && state.tapsDuringRun >= 1 && state.outputPowerDbm === 43 && state.imdOrder === 3 &&
               state.peakPimDbm <= state.limitLineDbm - 10
           },
@@ -256,20 +256,20 @@
             title: 'Paso 4: Guardar el resultado del PIM Residual',
             desc: 'Pulsa <strong>💾 Save</strong> en la barra superior de la pantalla para incluir el PIM residual en el informe.',
             hint: 'El botón "💾 Save" está arriba a la derecha de la pantalla del equipo.',
-            check: () => state.savedMeasurements.some(m => m.port === 'LOW_PIM_LOAD' && m.mode === 'TIME' && m.taps >= 1 && Number(m.peakDbm) <= m.limitDbm - 10)
+            check: () => state.savedMeasurements.slice(state.attemptStart).some(m => m.elapsed >= 3 && m.powerDbm === 43 && m.imdOrder === 3 && m.port === 'LOW_PIM_LOAD' && m.mode === 'TIME' && m.taps >= 1 && Number(m.peakDbm) <= m.limitDbm - 10)
           },
           {
             title: 'Paso 5: Verificar el Estándar PIM (±3 dB del valor esperado)',
             desc: 'Conecta <strong>Estándar PIM + Carga</strong> y mide en <strong>PIM vs. Time</strong>. El 1091-403-R debe leer <strong>−80 dBm ±3 dB</strong> a 910 MHz con 2 × 43 dBm. <em>Es normal que marque FAIL: el estándar genera PIM a propósito.</em>' + calImgHtml(['std', 'load'], 'h-16'),
             hint: 'Conecta "Estándar PIM + Carga", pulsa "Test" y espera 3 s.',
-            check: () => state.portAttachment === 'STD_LOAD' && state.pimSubMode === 'TIME' && state.isMeasuring && state.elapsedTime >= 3 &&
+            check: () => state.portAttachment === 'STD_LOAD' && state.appMode === 'PIM' && state.pimSubMode === 'TIME' && state.isMeasuring && state.elapsedTime >= 3 &&
               state.outputPowerDbm === 43 && state.imdOrder === 3 && Math.abs(state.peakPimDbm - (-80.0)) <= 3.0
           },
           {
             title: 'Paso 6: Guardar el resultado del Estándar PIM',
             desc: 'Pulsa <strong>💾 Save</strong>. Anota el valor en el registro del equipo: una deriva respecto a días anteriores avisa de un problema en el receptor o en los accesorios.',
             hint: 'Pulsa "💾 Save" con el Estándar PIM todavía midiendo.',
-            check: () => state.savedMeasurements.some(m => m.port === 'STD_LOAD' && m.mode === 'TIME' && Math.abs(Number(m.peakDbm) + 80) <= 3)
+            check: () => state.savedMeasurements.slice(state.attemptStart).some(m => m.elapsed >= 3 && m.powerDbm === 43 && m.imdOrder === 3 && m.port === 'STD_LOAD' && m.mode === 'TIME' && Math.abs(Number(m.peakDbm) + 80) <= 3)
           }
         ]
       },
@@ -288,19 +288,19 @@
             title: 'Paso 1: PIM vs. Time muestra FAIL',
             desc: 'Ejecuta <strong>Test (Measure)</strong> en <strong>PIM vs. Time</strong>: el nivel supera el límite (~−96 dBm) y no reacciona al golpeo.',
             hint: 'Pulsa "Test" en el submenú derecho y espera 2 s.',
-            check: () => state.pimSubMode === 'TIME' && state.isMeasuring && state.elapsedTime >= 2 && state.peakPimDbm > state.limitLineDbm
+            check: () => state.appMode === 'PIM' && state.pimSubMode === 'TIME' && state.isMeasuring && state.elapsedTime >= 2 && state.peakPimDbm > state.limitLineDbm
           },
           {
             title: 'Paso 2: Medir Noise Floor con Tx OFF',
             desc: 'Cambia a <strong>Noise Floor</strong> y pulsa <strong>Test (Measure)</strong>. Sin portadoras, el equipo solo escucha la banda Rx: si aparece señal, es interferencia externa, no PIM.',
             hint: 'Measurements → Noise Floor → Test.',
-            check: () => state.pimSubMode === 'NOISE' && state.isMeasuring && state.peakPimDbm > -115
+            check: () => state.appMode === 'PIM' && state.pimSubMode === 'NOISE' && state.isMeasuring && state.peakPimDbm > -115
           },
           {
             title: 'Paso 3: Localizar la frecuencia de la interferencia',
             desc: 'En el menú <strong>Marker</strong> pulsa <strong>Marker to Peak</strong> y lee la frecuencia del pico en la cabecera (~910 MHz, la misma del IM3).',
             hint: 'Menú inferior "Marker" → "Marker to Peak" con el Noise Floor midiendo.',
-            check: () => state.pimSubMode === 'NOISE' && anyMarkerNear(RX_INTF_CENTER, RX_INTF_HALF_BW)
+            check: () => state.appMode === 'PIM' && state.pimSubMode === 'NOISE' && anyMarkerNear(RX_INTF_CENTER, RX_INTF_HALF_BW)
           },
           {
             title: 'Paso 4: Desplazar F1/F2 para mover el IM3 a un canal libre',
@@ -331,19 +331,19 @@
             title: 'Paso 1: FAIL estable en PIM vs. Time con Tap Test',
             desc: 'Ejecuta <strong>PIM vs. Time</strong> y pulsa <strong>🔨 Golpear Conector</strong>: el nivel (~−88 dBm) apenas varía, lo que descarta un conector flojo.',
             hint: 'Pulsa "Test" y golpea un conector mientras mides. Espera 2 s.',
-            check: () => state.pimSubMode === 'TIME' && state.isMeasuring && state.elapsedTime >= 2 && state.tapsDuringRun >= 1 && state.peakPimDbm > state.limitLineDbm
+            check: () => state.appMode === 'PIM' && state.pimSubMode === 'TIME' && state.isMeasuring && state.elapsedTime >= 2 && state.tapsDuringRun >= 1 && state.peakPimDbm > state.limitLineDbm
           },
           {
             title: 'Paso 2: Ir a Distance-to-PIM y fijar vp = 1.000 (Aire)',
             desc: 'En <strong>Distance-to-PIM</strong> observa el pico junto a la antena y, en el menú <em>Distance</em>, selecciona <strong>vp = 1.000 (Aire)</strong> para la comparación con lana de acero.',
             hint: 'Measurements → Distance-to-PIM; menú inferior "Distance" → "vp = 1.000 (Aire)".',
-            check: () => state.pimSubMode === 'DTP' && state.cableType === 'AIRE'
+            check: () => state.appMode === 'PIM' && state.pimSubMode === 'DTP' && state.cableType === 'AIRE'
           },
           {
             title: 'Paso 3: Lana de acero en el radomo y Guardar Traza',
             desc: 'Pulsa <strong>🧶 Pegar Lana de Acero en Radomo</strong> y luego <strong>Guardar Traza</strong> (Trace Overlay → DTP) con vp = 1.000.',
             hint: 'Coloca la lana de acero y pulsa "Guardar Traza".',
-            check: () => state.pimSubMode === 'DTP' && state.steelWoolOnRadome && state.traceOverlayMode === 'DTP' && state.savedDtpTrace !== null && state.savedDtpCable === 'AIRE'
+            check: () => state.appMode === 'PIM' && state.pimSubMode === 'DTP' && state.steelWoolOnRadome && state.traceOverlayMode === 'DTP' && state.savedDtpTrace !== null && state.savedDtpCable === 'AIRE'
           },
           {
             title: 'Paso 4: Retirar la lana de acero y comprobar ΔX < 0',
@@ -351,7 +351,7 @@
             hint: 'Retira la lana de acero y lee la lectura Δ1 de la cabecera.',
             check: () => {
               const d = computeDeltaDtpAuto();
-              return state.pimSubMode === 'DTP' && !state.steelWoolOnRadome && state.cableType === 'AIRE' && state.savedDtpCable === 'AIRE' &&
+              return state.appMode === 'PIM' && state.pimSubMode === 'DTP' && !state.steelWoolOnRadome && state.cableType === 'AIRE' && state.savedDtpCable === 'AIRE' &&
                 d && d.deltaX !== null && d.deltaX <= -0.3 && d.deltaX >= -2.0;
             }
           },
@@ -381,31 +381,31 @@
             desc: 'Ejecuta <strong>PIM vs. Time</strong> 3 s: marca <strong>PASS</strong> (~−104 dBm) a 910 MHz.',
             hint: 'Pulsa "Test" y espera 3 s.',
             check: () => state.activeFaultType === 'MULTI_SURGE_JUMPER' && state.multiSurgeActive && state.multiJumperActive &&
-              state.pimSubMode === 'TIME' && state.isMeasuring && state.elapsedTime >= 3 && state.peakPimDbm <= state.limitLineDbm
+              state.appMode === 'PIM' && state.pimSubMode === 'TIME' && state.isMeasuring && state.elapsedTime >= 3 && state.peakPimDbm <= state.limitLineDbm
           },
           {
             title: 'Paso 2: Swept PIM revela crestas por encima del límite',
             desc: 'Cambia a <strong>Swept PIM</strong> y pulsa <strong>Test (Measure)</strong>: las trazas (F1 fijo / F2 fijo) muestran crestas de ~−87 dBm que cruzan el límite. El PASS anterior era una cancelación de fase.',
             hint: 'Measurements → Swept PIM → Test.',
-            check: () => state.pimSubMode === 'SWEPT' && state.isMeasuring && state.peakPimDbm > state.limitLineDbm
+            check: () => state.appMode === 'PIM' && state.pimSubMode === 'SWEPT' && state.isMeasuring && state.peakPimDbm > state.limitLineDbm
           },
           {
             title: 'Paso 3: Localizar la fuente dominante en DTP (3.5 m)',
             desc: 'Ve a <strong>Distance-to-PIM</strong> con <strong>LDF4-50A (vp = 0.880)</strong>, usa <strong>Marker to Peak</strong> y comprueba que el pico mayor está a <strong>3.5 m</strong> (protector Surge). Hay un segundo pico menor a 23.5 m.',
             hint: 'Measurements → Distance-to-PIM; menú "Marker" → "Marker to Peak".',
-            check: () => state.pimSubMode === 'DTP' && state.cableType === 'LDF4-50A' && state.multiSurgeActive && anyMarkerNear(3.5, 0.6)
+            check: () => state.appMode === 'PIM' && state.pimSubMode === 'DTP' && state.cableType === 'LDF4-50A' && state.multiSurgeActive && anyMarkerNear(3.5, 0.6)
           },
           {
             title: 'Paso 4: Puentear el Surge y repetir DTP',
             desc: 'Pulsa <strong>🔀 Puentear Surge (latiguillo bajo PIM)</strong> para confirmar el aislamiento (después se sustituye). Repite DTP: ahora la fuente dominante es el <strong>jumper superior a 23.5 m</strong>.',
             hint: 'Aplica "Puentear Surge" estando en Distance-to-PIM y usa "Marker to Peak".',
-            check: () => state.pimSubMode === 'DTP' && state.cableType === 'LDF4-50A' && !state.multiSurgeActive && state.multiJumperActive && anyMarkerNear(23.5, 0.7)
+            check: () => state.appMode === 'PIM' && state.pimSubMode === 'DTP' && state.cableType === 'LDF4-50A' && !state.multiSurgeActive && state.multiJumperActive && anyMarkerNear(23.5, 0.7)
           },
           {
             title: 'Paso 5: Torquear el jumper y certificar con Swept PIM',
             desc: 'Pulsa <strong>🔧 Limpiar/Torquear Jumper (25 N·m)</strong> y certifica con <strong>Swept PIM</strong> (no solo a frecuencia fija): ambas trazas por debajo del límite.',
             hint: 'Aplica el torque, ve a Swept PIM y pulsa "Test". Si ya estabas midiendo, detén y reinicia para limpiar el pico.',
-            check: () => state.activeFaultType === 'NONE' && state.pimSubMode === 'SWEPT' && state.isMeasuring && state.elapsedTime >= 1.5 && state.peakPimDbm <= state.limitLineDbm
+            check: () => state.activeFaultType === 'NONE' && state.appMode === 'PIM' && state.pimSubMode === 'SWEPT' && state.isMeasuring && state.elapsedTime >= 1.5 && state.peakPimDbm <= state.limitLineDbm
           }
         ]
       },
@@ -451,7 +451,7 @@
             title: 'Paso 5: Confirmar en DTP con Overlay DTF (pico ancho a 14 m)',
             desc: 'En <strong>Distance-to-PIM</strong> (LDF4-50A) activa <strong>Trace Overlay → DTF</strong>: el PIM forma un pico <strong>ancho</strong> a 14 m que coincide con la reflexión del DTF y no con un conector.',
             hint: 'Measurements → Distance-to-PIM; pulsa "Trace Overlay" hasta DTF. El marcador se coloca solo en el pico.',
-            check: () => state.pimSubMode === 'DTP' && state.cableType === 'LDF4-50A' && state.traceOverlayMode === 'DTF' && anyMarkerNear(14.0, 1.2)
+            check: () => state.appMode === 'PIM' && state.pimSubMode === 'DTP' && state.cableType === 'LDF4-50A' && state.traceOverlayMode === 'DTF' && anyMarkerNear(14.0, 1.2)
           },
           {
             title: 'Paso 6: Sustituir el tramo dañado y repetir el barrido de línea',
@@ -521,7 +521,8 @@
     // PASS certificado: PIM vs. Time midiendo ≥ 3 s con el pico por debajo del límite
     const MIN_CERT_SECONDS = 3.0;
     function isPassCertified() {
-      return state.calibrated && state.activeFaultType === 'NONE' && state.pimSubMode === 'TIME' && state.isMeasuring &&
+      return state.hasMeasured && state.timeHistory.length > 0 && state.portAttachment === 'SUT' &&
+        isImInRxBand(computeImFrequency()) && state.calibrated && state.activeFaultType === 'NONE' && state.appMode === 'PIM' && state.pimSubMode === 'TIME' && state.isMeasuring &&
         state.elapsedTime >= MIN_CERT_SECONDS && state.peakPimDbm <= state.limitLineDbm;
     }
 
@@ -574,6 +575,7 @@
     }
 
     function selectTrainingScenario(idx) {
+      state.attemptStart = state.savedMeasurements.length;
       state.activeScenarioIdx = idx;
       const sc = TRAINING_SCENARIOS[idx];
       if (sc) {

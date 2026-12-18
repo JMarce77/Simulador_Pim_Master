@@ -1,7 +1,8 @@
     // =========================================================================
     // 14. PLATAFORMA DE ESCRITORIO: REGISTRO DE ALUMNOS E HISTORIAL DE PRÁCTICAS
     // =========================================================================
-    // Solo se activa en la app de escritorio (window.pimApp); en el navegador no hace nada.
+    // Solo se activa si existe window.pimApp: app de escritorio (preload de Electron) o PWA (pimapp-web.js,
+    // datos en IndexedDB). En la versión web normal no hace nada.
     // NO modifica los archivos 01–13 ni la lógica del simulador:
     //  - Envuelve selectTrainingScenario y resetCurrentScenario para cerrar la práctica en curso ANTES
     //    de que el simulador cambie de escenario (las funciones originales se llaman sin cambios).
@@ -11,7 +12,7 @@
     (function () {
       'use strict';
       const api = window.pimApp;
-      if (!api || !api.esEscritorio) return;
+      if (!api || !(api.esEscritorio || api.esWeb)) return;
 
       // ---------------------------------------------------------------- utilidades
       function h(tag, props, ...hijos) {
@@ -115,16 +116,17 @@
 
       // Las operaciones de cada práctica se encadenan para que lleguen en orden (crear → actualizar → cerrar).
       function encolar(i, tarea) {
-        i.cola = i.cola.then(tarea).then(() => { errorGuardado = null; }, (e) => {
+        i.cola = colaGlobal.then(tarea).then(() => { errorGuardado = null; }, (e) => {
           errorGuardado = msgError(e);
           console.error('[Historial] No se pudo guardar la práctica:', errorGuardado);
         }).finally(actualizarCabecera);
         colaGlobal = i.cola;
         return i.cola;
       }
-      async function asegurarRegistro(i) {
+      async function asegurarRegistro(i, progresoInicial) {
         if (i.idRegistro) return i.idRegistro;
         const p = await api.practicas.iniciar({
+          progresoInicial,
           alumnoId: i.alumnoId,
           escenarioId: i.sc.id,
           escenarioTitulo: i.sc.title,
@@ -143,7 +145,7 @@
         if (estaCompleta(i, s)) { estado = 'completada'; motivo = ''; }
         if (!i.alumnoId || !hayActividad(s)) return i.cola;
         return encolar(i, async () => {
-          const id = await asegurarRegistro(i);
+          const id = await asegurarRegistro(i, s);
           await api.practicas.finalizar(id, estado, s, motivo);
         });
       }
@@ -168,8 +170,9 @@
         if (firma === i.ultimaFirma) return;
         i.ultimaFirma = firma;
         encolar(i, async () => {
-          const id = await asegurarRegistro(i);
-          await api.practicas.actualizar(id, s);
+          const id = await asegurarRegistro(i, s);
+          try { await api.practicas.actualizar(id, s); }
+          catch (e) { i.ultimaFirma = ''; throw e; }
         });
       }
 
@@ -188,6 +191,30 @@
         return resetOriginal.apply(this, arguments);
       };
 
+      // Registrar la acción en el mismo turno y vaciar la cola antes del cierre.
+      for (const nombre of ['evaluateTrainingProgress', 'saveCurrentMeasurement', 'blockIfRfOn']) {
+        const original = window[nombre];
+        window[nombre] = function (...args) {
+          const resultado = original.apply(this, args);
+          if (nombre !== 'blockIfRfOn' || resultado) sincronizar();
+          return resultado;
+        };
+      }
+      async function guardarPendientes() {
+        sincronizar();
+        await colaGlobal;
+        if (errorGuardado) throw new Error(errorGuardado);
+      }
+      // window.close() puede iniciar la descarga de la página antes del evento nativo de Windows.
+      if (api.esEscritorio) {
+        const cerrarVentana = window.close.bind(window);
+        window.close = () => {
+          guardarPendientes().then(cerrarVentana, () =>
+            showToast('No se pudo guardar el historial. Revisa el almacenamiento antes de cerrar.', { kind: 'warn' }));
+        };
+      }
+      document.addEventListener('visibilitychange', () => { if (document.hidden) sincronizar(); });
+      window.addEventListener('pagehide', sincronizar);
       setInterval(sincronizar, 1000);
 
       // ---------------------------------------------------------------- cabecera
@@ -304,6 +331,7 @@
           activo,
           h('div', { class: 'plt-barra' }, buscador,
             alumnoActivo ? h('button', { class: 'plt-btn', type: 'button', onclick: () => cambiarAlumno(null) }, 'Practicar sin alumno') : null,
+            api.copia ? h('button', { class: 'plt-btn', type: 'button', id: 'pltCopia', onclick: () => abrirCopia() }, '💾 Copia de seguridad') : null,
             h('button', { class: 'plt-btn plt-btn-pri', type: 'button', id: 'pltNuevoAlumno', onclick: () => abrirFormulario(null) }, '➕ Nuevo alumno')),
           h('div', { class: 'plt-tabla-cont' }, h('table', { class: 'plt-tabla' },
             h('thead', {}, h('tr', {}, ['Alumno', 'Empresa', 'DNI / Nº empleado', 'Prácticas', 'Escenarios completados', 'Última práctica', ''].map((t) => h('th', {}, t)))),
@@ -364,6 +392,65 @@
           if (eraActivo) { alumnoActivo = null; nuevoIntento(lineaBase()); }
           abrirAlumnos({ ok: `${nombreCompleto(a)} eliminado.` });
         } catch (e) { abrirAlumnos({ error: msgError(e) }); }
+      }
+
+      // ---------------------------------------------------------------- copia de seguridad (PWA: api.copia)
+      async function abrirCopia(mensaje = null) {
+        let ultima = null;
+        let lista = [];
+        try { [ultima, lista] = await Promise.all([api.copia.ultima(), api.alumnos.listar()]); } catch (e) { mensaje = { error: msgError(e) }; }
+        const nPracticas = lista.reduce((s, a) => s + a.resumen.practicas, 0);
+        const zonaMsg = h('div', {}, mensaje ? h('div', { class: mensaje.error ? 'plt-error' : 'plt-ok' }, mensaje.error || mensaje.ok) : null);
+        const archivo = h('input', { type: 'file', accept: '.json,application/json', style: 'display:none', id: 'pltArchivoCopia' });
+
+        const exportar = async () => {
+          try {
+            await guardarPendientes();
+            const r = await api.copia.exportar();
+            const verificada = await confirmar('Comprobar descarga',
+              '¿Has comprobado que se guardó ' + r.ruta + ' con ' + r.alumnos + ' alumnos y ' + r.practicas + ' prácticas?',
+              { ok: 'Sí, archivo guardado' });
+            if (verificada) await api.copia.confirmar(r.creadoEn);
+            abrirCopia({ ok: verificada ? 'Copia confirmada.' : 'Descarga sin confirmar. Comprueba tus archivos.' });
+          } catch (e) { zonaMsg.replaceChildren(h('div', { class: 'plt-error' }, msgError(e))); }
+        };
+        archivo.addEventListener('change', async () => {
+          const f = archivo.files && archivo.files[0];
+          archivo.value = '';
+          if (!f) return;
+          if (f.size > 50 * 1024 * 1024) { zonaMsg.replaceChildren(h('div', { class: 'plt-error' }, 'El archivo es demasiado grande (máx. 50 MB).')); return; }
+          const acepta = await confirmar('Restaurar copia de seguridad', h('div', {},
+            h('p', {}, `Archivo: ${f.name}`),
+            h('p', { class: 'plt-nota' }, 'Se añadirán los alumnos y prácticas de la copia que no estén ya en este dispositivo. ' +
+              'No se borra ni se modifica nada de lo que ya hay. Un alumno que ya exista (mismo DNI / nº de empleado, o mismo ' +
+              'nombre, apellidos y empresa) se combina con el de aquí.')), { ok: 'Restaurar' });
+          if (!acepta) return;
+          try {
+            const r = await api.copia.importar(await f.text());
+            const a = r.alumnos;
+            const p = r.practicas;
+            const partes = [`${a.nuevos} alumnos nuevos`, a.fusionados ? `${a.fusionados} combinados con alumnos existentes` : null,
+              a.existentes ? `${a.existentes} ya estaban` : null, `${p.nuevas} prácticas añadidas`, p.existentes ? `${p.existentes} ya estaban` : null,
+              a.descartados + p.descartadas ? `${a.descartados + p.descartadas} registros no válidos descartados` : null].filter(Boolean);
+            abrirCopia({ ok: `Copia ${r.creadoEn ? `del ${fmtFecha(r.creadoEn)} ` : ''}restaurada: ${partes.join(', ')}.` });
+          } catch (e) { zonaMsg.replaceChildren(h('div', { class: 'plt-error' }, msgError(e))); }
+        });
+
+        abrirModal('💾 Copia de seguridad', [
+          h('p', {}, 'Los alumnos y el historial se guardan en este dispositivo (en el navegador). Se pierden si se desinstala la app ' +
+            'o se borran los datos del navegador. Haga una copia con regularidad y guárdela fuera del dispositivo (correo, nube, PC).'),
+          h('div', { class: 'plt-det', style: 'grid-template-columns:repeat(3,minmax(0,1fr)); margin-top:12px' },
+            h('div', {}, h('b', {}, 'Alumnos'), lista.length),
+            h('div', {}, h('b', {}, 'Prácticas'), nPracticas),
+            h('div', {}, h('b', {}, 'Última copia confirmada'), ultima ? fmtFecha(ultima) : 'Nunca')),
+          h('div', { class: 'plt-barra' },
+            h('button', { class: 'plt-btn plt-btn-pri', type: 'button', id: 'pltDescargarCopia', onclick: exportar }, '⬇ Descargar copia'),
+            h('button', { class: 'plt-btn', type: 'button', id: 'pltRestaurarCopia', onclick: () => archivo.click() }, '⬆ Restaurar desde archivo…'),
+            archivo),
+          h('p', { class: 'plt-nota' }, 'La copia se descarga como archivo .json en la carpeta Descargas. Restaurar sirve también para pasar ' +
+            'los datos a otra tablet o móvil, o para juntar en un dispositivo los registros de varios.'),
+          zonaMsg,
+        ], { pie: [h('button', { class: 'plt-btn', type: 'button', onclick: () => abrirAlumnos() }, 'Volver a alumnos')] });
       }
 
       // ---------------------------------------------------------------- historial
@@ -506,6 +593,6 @@
           errorGuardado,
           pantallas: { ...modoPantallas },
         }),
-        esperarGuardado: () => Promise.all([colaGlobal, intento ? intento.cola : null]),
+        esperarGuardado: guardarPendientes,
       });
     })();

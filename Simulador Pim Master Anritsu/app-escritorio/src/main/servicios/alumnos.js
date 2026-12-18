@@ -86,6 +86,49 @@ class ServicioAlumnos {
     return { practicasEliminadas: borradas };
   }
 
+  // ---------------------------------------------------------------- copia de seguridad (servicios/copia.js)
+  /** Todos los alumnos tal como están guardados. */
+  exportar() {
+    return this.#todos();
+  }
+
+  /**
+   * Incorpora alumnos de una copia SIN borrar ni modificar los existentes.
+   * Devuelve el mapa id-de-la-copia → id-local para reasignar sus prácticas:
+   *  - mismo id ya presente → se conserva el local;
+   *  - otro id pero el mismo alumno (identificador, o nombre+apellidos+empresa sin identificador) → se fusiona con el local;
+   *  - si no, se da de alta con su id original.
+   */
+  importar(registros) {
+    const mapa = {};
+    const r = { nuevos: 0, existentes: 0, fusionados: 0, descartados: 0, mapa };
+    for (const bruto of registros) {
+      let id;
+      let limpio;
+      try {
+        id = v.id(bruto && bruto.id);
+        limpio = this.#sanear(bruto);
+      } catch { r.descartados++; continue; }
+      if (this.almacen.leer(id)) { mapa[id] = id; r.existentes++; continue; }
+      try {
+        this.#comprobarDuplicado(limpio);
+      } catch {
+        const norm = (s) => s.toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '');
+        const igual = this.#todos().find((a) => (limpio.identificador && a.identificador
+          ? norm(a.identificador) === norm(limpio.identificador)
+          : !limpio.identificador && !a.identificador && norm(a.nombre) === norm(limpio.nombre) &&
+            norm(a.apellidos) === norm(limpio.apellidos) && norm(a.empresa) === norm(limpio.empresa)));
+        if (igual) { mapa[id] = igual.id; r.fusionados++; continue; }
+        r.descartados++; continue;
+      }
+      const fecha = (x) => (typeof x === 'string' && !Number.isNaN(Date.parse(x)) ? new Date(x).toISOString() : new Date().toISOString());
+      this.almacen.guardar(id, { id, ...limpio, creadoEn: fecha(bruto.creadoEn), actualizadoEn: fecha(bruto.actualizadoEn) });
+      mapa[id] = id;
+      r.nuevos++;
+    }
+    return r;
+  }
+
   activo() {
     const id = this.config.leer('alumnoActivo');
     if (!id) return null;

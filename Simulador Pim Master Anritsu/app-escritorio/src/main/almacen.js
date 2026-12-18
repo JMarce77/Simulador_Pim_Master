@@ -57,16 +57,20 @@ class Almacen {
     const json = JSON.stringify(valor);
     if (json === undefined) throw new Error('Valor no serializable');
     if (Buffer.byteLength(json, 'utf8') > MAX_BYTES_VALOR) throw new Error('Valor demasiado grande (máx. 1 MB)');
-    this.datos[clave] = JSON.parse(json); // copia profunda y limpia
-    this.#persistir();
+    const anterior = this.datos;
+    this.datos = { ...anterior, [clave]: JSON.parse(json) };
+    try { this.#persistir(); } catch (e) { this.datos = anterior; throw e; }
     return true;
   }
 
   borrar(clave) {
     Almacen.validarClave(clave);
     const existia = Object.prototype.hasOwnProperty.call(this.datos, clave);
+    const anterior = this.datos[clave];
     delete this.datos[clave];
-    if (existia) this.#persistir();
+    if (existia) {
+      try { this.#persistir(); } catch (e) { this.datos[clave] = anterior; throw e; }
+    }
     return existia;
   }
 

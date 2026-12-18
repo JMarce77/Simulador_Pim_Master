@@ -1,7 +1,7 @@
 {
   "name": "simulador-pim-master",
   "productName": "Simulador PIM Master MW82119B",
-  "version": "1.2.0",
+  "version": "1.2.2",
   "description": "Simulador de entrenamiento del analizador PIM MW82119B-0900 (E-GSM 900) con Site Master Opt. 331",
   "main": "src/main/main.js",
   "author": "Formación RF",

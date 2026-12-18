@@ -1,5 +1,7 @@
 # Simulador PIM Master MW82119B-0900 — Aplicación de escritorio para Windows
 
+Versión 1.2.2. Consulte también [los cambios y las pruebas](docs/VERSION-1.2.2.md).
+
 Versión de escritorio (Electron) del simulador de entrenamiento HTML existente. El simulador
 (cálculos, procedimientos, textos, 10 escenarios guiados, asistente de calibración, banco de pruebas
 de campo y reporte) es **exactamente el mismo código** que la versión web: no se ha reconstruido.
@@ -15,10 +17,10 @@ de campo y reporte) es **exactamente el mismo código** que la versión web: no 
 
 ## 1. Instalación (usuario final)
 
-Los archivos están en la carpeta `entrega/` del proyecto.
+Los archivos están en la carpeta `Simulador_Pim_Master_Windows/` del proyecto.
 
 ### Opción A — Instalador (recomendada)
-1. Ejecute **`SimuladorPIMMaster-Setup-1.2.0.exe`** (doble clic). No pide permisos de administrador.
+1. Ejecute **`SimuladorPIMMaster-Setup-1.2.2.exe`** (doble clic). No pide permisos de administrador.
    Si ya está instalada una versión anterior, la actualiza y conserva los datos.
 2. Se instala en `%LOCALAPPDATA%\SimuladorPIMMaster` en unos segundos y se abre solo.
 3. Crea accesos directos en el **Escritorio** y en **Menú Inicio › Formación RF › Simulador PIM Master MW82119B**.
@@ -32,7 +34,7 @@ Los archivos están en la carpeta `entrega/` del proyecto.
 Los datos del usuario (`%APPDATA%\Simulador PIM Master MW82119B`) se conservan; bórrelos a mano si no los necesita.
 
 ### Opción B — Versión portable (sin instalar)
-1. Descomprima **`SimuladorPIMMaster-Portable-1.2.0.zip`** en **una carpeta propia** (p. ej. `D:\SimuladorPIM\`)
+1. Descomprima **`SimuladorPIMMaster-Portable-1.2.2.zip`** en **una carpeta propia** (p. ej. `D:\SimuladorPIM\`)
    — el ZIP contiene los archivos en la raíz, no en una subcarpeta.
 2. Ejecute **`SimuladorPIMMaster.exe`**.
 3. Los datos se guardan en la subcarpeta `datos\` junto al ejecutable (se puede llevar en un USB).
@@ -102,7 +104,7 @@ Para copias de seguridad basta con copiar esa carpeta.
 app-escritorio/
 ├─ package.json / package-lock.json   dependencias (solo de desarrollo: Electron, Forge, fuentes)
 ├─ forge.config.js                    empaquetado, instalador Squirrel, ZIP portable, fusibles de seguridad
-├─ construir.ps1                      script de compilación completo → ..\entrega
+├─ construir.ps1                      script de compilación completo → ..\Simulador_Pim_Master_Windows
 ├─ build/icono.ico|png                icono propio de la aplicación
 ├─ src/
 │  ├─ main/                           proceso principal (Node.js) — NO accesible desde la página
@@ -114,13 +116,14 @@ app-escritorio/
 │  │  ├─ menu.js, documentacion.js    menú en español y visor de manuales
 │  │  ├─ pantallas.js                 modo dos pantallas
 │  │  ├─ squirrel.js                  accesos directos del instalador
-│  │  └─ servicios/                   alumnos.js, practicas.js, validacion.js (implementados);
+│  │  └─ servicios/                   alumnos.js, practicas.js, validacion.js (implementados; también los usa la PWA);
 │  │                                   futuros.js (evaluaciones, progreso, informes PDF: pendientes)
 │  ├─ preload/preload.js              puente seguro (contextBridge → window.pimApp)
 │  └─ renderer/                       EL SIMULADOR (index.html, css/, js/01…13, assets/, fonts/)
 │                                     + js/14-plataforma.js y css/plataforma.css (alumnos/historial)
 ├─ pruebas/                           pruebas automáticas (CDP) de la app empaquetada
-└─ docs/                              ARQUITECTURA.md, PRUEBAS.md
+├─ pwa/ + scripts/generar-pwa.js      versión PWA para tablet/móvil → ../app-pwa (ver docs/PWA.md)
+└─ docs/                              ARQUITECTURA.md, PRUEBAS.md, PWA.md
 ```
 
 ## 4. Desarrollo y compilación
@@ -132,8 +135,8 @@ powershell -ExecutionPolicy Bypass -File .\construir.ps1
 ```
 
 El script copia el código a `%USERPROFILE%\pim-build` (fuera de OneDrive y con ruta corta), copia los
-manuales, instala dependencias, prepara las fuentes, empaqueta y genera en `..\entrega`:
-`SimuladorPIMMaster-Setup-1.2.0.exe`, `SimuladorPIMMaster-Portable-1.2.0.zip` y `SHA256.txt`.
+manuales, instala dependencias, prepara las fuentes, empaqueta y genera en `..\Simulador_Pim_Master_Windows`:
+`SimuladorPIMMaster-Setup-1.2.2.exe`, `SimuladorPIMMaster-Portable-1.2.2.zip` y `SHA256.txt`.
 
 Ejecutar en modo desarrollo (con herramientas de desarrollo en el menú Ver):
 
@@ -148,7 +151,13 @@ sin modificar los archivos 01–13. Si añade clases de Tailwind nuevas,
 regenere `css/tailwind.css`. Para una nueva versión, cambie `version` en `package.json` y `setupExe` en
 `forge.config.js`.
 
-## 5. Notas y limitaciones
+## 5. Versión para tablet y móvil (PWA)
+
+`node scripts/generar-pwa.js` genera `../app-pwa`: el mismo simulador como app web instalable que funciona sin
+conexión, **con alumnos e historial** (mismos `14-plataforma.js` y servicios; datos en IndexedDB del dispositivo),
+sin manuales ni modo dos pantallas. Publicación e instalación: [docs/PWA.md](docs/PWA.md).
+
+## 6. Notas y limitaciones
 
 - **Sin firma de código**: ver aviso de SmartScreen en §1. Con un certificado, añada `certificateFile` y
   `certificatePassword` al maker Squirrel en `forge.config.js`.

@@ -16,7 +16,7 @@ module.exports = {
     // Manuales Anritsu como recurso externo: resources/manuales/*.pdf
     extraResource: [path.join(__dirname, 'recursos', 'manuales')],
     // Solo se empaqueta lo necesario (src + dependencias de producción)
-    ignore: [/^\/(recursos|build|docs|scripts|pruebas|out|entrega)(\/|$)/, /^\/construir\.ps1$/, /\.md$/],
+    ignore: [ /^\/(?!src(?:\/|$)|package\.json$|node_modules(?:\/|$))/ ],
     win32metadata: {
       CompanyName: 'Formación RF',
       FileDescription: 'Simulador PIM Master MW82119B-0900',
@@ -35,7 +35,7 @@ module.exports = {
         title: 'Simulador PIM Master MW82119B',
         authors: 'Formación RF',
         description: 'Simulador de entrenamiento PIM Master MW82119B-0900',
-        setupExe: 'SimuladorPIMMaster-Setup-1.2.0.exe',
+        setupExe: 'SimuladorPIMMaster-Setup-1.2.2.exe',
         setupIcon: `${ICONO}.ico`,
         iconUrl: `file:///${`${ICONO}.ico`.replace(/\\/g, '/')}`,
         noMsi: true,

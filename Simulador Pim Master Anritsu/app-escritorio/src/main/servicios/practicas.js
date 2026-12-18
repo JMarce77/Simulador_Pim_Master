@@ -24,7 +24,7 @@ const v = require('./validacion');
 
 const ESTADOS_FINALES = ['completada', 'abandonada', 'interrumpida'];
 const MAX_PASOS = 30;
-const MAX_MEDICIONES = 40;
+
 
 class ServicioPracticas {
   constructor(carpetaDatos, alumnos, versionApp) {
@@ -59,7 +59,7 @@ class ServicioPracticas {
       // true = el simulador lo dio por superado al cargar el escenario (estado inicial ya correcto)
       auto: p.auto === true,
     })) : [];
-    const mediciones = Array.isArray(d.mediciones) ? d.mediciones.slice(0, MAX_MEDICIONES).map((m) => {
+    const mediciones = Array.isArray(d.mediciones) ? d.mediciones.map((m) => {
       v.objeto(m, 'Medición');
       // Solo campos simples (texto/número), máx. 12 por medición
       return Object.fromEntries(Object.entries(m).slice(0, 12)
@@ -95,6 +95,8 @@ class ServicioPracticas {
       pasosTotales: v.entero(datos.pasosTotales, { campo: 'Pasos totales', min: 1, max: 100 }),
       pasosPrevios: v.entero(datos.pasosPrevios ?? 0, { campo: 'Pasos previos', max: 100 }),
       pasos: [], pasosCompletados: 0, puntos: 0, violacionesSeguridad: 0, mediciones: [],
+      // Persistir la primera acción en la misma escritura que el alta.
+      ...(datos.progresoInicial ? this.#sanearProgreso(datos.progresoInicial) : {}),
       versionApp: this.versionApp,
     };
     this.almacen.guardar(practica.id, practica);
@@ -173,6 +175,59 @@ class ServicioPracticas {
       if (!x.ultimaPractica || p.inicio > x.ultimaPractica) x.ultimaPractica = p.inicio;
     }
     for (const x of Object.values(r)) x.escenariosCompletados.sort((a, b) => a - b);
+    return r;
+  }
+
+  // ---------------------------------------------------------------- copia de seguridad (servicios/copia.js)
+  /** Todas las prácticas tal como están guardadas. */
+  exportar() {
+    return this.#todas();
+  }
+
+  /**
+   * Incorpora prácticas de una copia SIN borrar ni modificar las existentes (mismo id → se conserva la local).
+   * mapaAlumnos: id de alumno en la copia → id local (de ServicioAlumnos.importar). Las de alumnos desconocidos
+   * se descartan. Una práctica "en curso" en otro dispositivo se importa como "interrumpida".
+   */
+  importar(registros, mapaAlumnos) {
+    const r = { nuevas: 0, existentes: 0, descartadas: 0 };
+    const fecha = (x, campo) => {
+      if (typeof x !== 'string' || Number.isNaN(Date.parse(x))) throw new v.ErrorValidacion(`${campo} no válida`);
+      return new Date(x).toISOString();
+    };
+    for (const p of registros) {
+      try {
+        v.objeto(p, 'Práctica');
+        const id = v.id(p.id);
+        if (this.almacen.leer(id)) { r.existentes++; continue; }
+        const alumnoId = mapaAlumnos[v.id(p.alumnoId, 'alumnoId')];
+        if (!alumnoId) throw new v.ErrorValidacion('Alumno desconocido');
+        const alumno = this.alumnos().obtener(alumnoId);
+        const inicio = fecha(p.inicio, 'Fecha de inicio');
+        const enCurso = p.estado === 'en_curso';
+        if (!enCurso && !ESTADOS_FINALES.includes(p.estado)) throw new v.ErrorValidacion('Estado no válido');
+        const ultima = p.ultimaActividad ? fecha(p.ultimaActividad, 'Última actividad') : inicio;
+        const fin = enCurso ? ultima : (p.fin ? fecha(p.fin, 'Fecha de fin') : ultima);
+        this.almacen.guardar(id, {
+          id,
+          alumnoId,
+          alumnoNombre: `${alumno.nombre} ${alumno.apellidos}`,
+          escenarioId: v.entero(p.escenarioId, { campo: 'Escenario', max: 99 }),
+          escenarioTitulo: v.texto(p.escenarioTitulo, { campo: 'Título del escenario', max: 200, requerido: true }),
+          estado: enCurso ? 'interrumpida' : p.estado,
+          motivo: enCurso ? 'Quedó en curso en el dispositivo de origen de la copia' : v.texto(p.motivo, { campo: 'Motivo', max: 120 }),
+          inicio,
+          ultimaActividad: ultima,
+          fin,
+          duracionSeg: Math.max(0, Math.round((Date.parse(fin) - Date.parse(inicio)) / 1000)),
+          pasosTotales: v.entero(p.pasosTotales, { campo: 'Pasos totales', min: 1, max: 100 }),
+          pasosPrevios: v.entero(p.pasosPrevios ?? 0, { campo: 'Pasos previos', max: 100 }),
+          ...this.#sanearProgreso(p),
+          versionApp: v.texto(p.versionApp, { campo: 'Versión', max: 20 }),
+        });
+        r.nuevas++;
+      } catch { r.descartadas++; }
+    }
     return r;
   }
 

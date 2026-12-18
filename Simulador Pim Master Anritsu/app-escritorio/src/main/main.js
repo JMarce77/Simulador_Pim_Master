@@ -105,6 +105,8 @@ function crearVentanaPrincipal() {
       webSecurity: true,
       allowRunningInsecureContent: false,
       spellcheck: false,
+      // Las medidas y la caducidad de calibración deben avanzar aunque otra ventana tape el equipo.
+      backgroundThrottling: false,
       devTools: !app.isPackaged || process.argv.includes('--depuracion'),
     },
   });
@@ -151,7 +153,28 @@ function crearVentanaPrincipal() {
   let temporizador = null;
   const guardarConRetardo = () => { clearTimeout(temporizador); temporizador = setTimeout(guardarEstado, 600); };
   for (const ev of ['resize', 'move', 'maximize', 'unmaximize']) ventanaPrincipal.on(ev, guardarConRetardo);
-  ventanaPrincipal.on('close', () => { clearTimeout(temporizador); guardarEstado(); });
+  let permitirCierre = false;
+  let guardando = false;
+  ventanaPrincipal.on('close', async ev => {
+    clearTimeout(temporizador);
+    guardarEstado();
+    const v = ventanaPrincipal;
+    if (permitirCierre || v.webContents.isCrashed()) return;
+    ev.preventDefault();
+    if (guardando) return;
+    guardando = true;
+    try {
+      await v.webContents.executeJavaScript('window.pimPlataforma?.esperarGuardado()');
+      permitirCierre = true;
+    } catch {
+      const { response } = await require('electron').dialog.showMessageBox(v, {
+        type: 'warning', message: 'No se pudo guardar el historial. ¿Cerrar y perder los cambios pendientes?',
+        buttons: ['Volver al simulador', 'Cerrar sin guardar'], defaultId: 0, cancelId: 0
+      });
+      permitirCierre = response === 1;
+    } finally { guardando = false; }
+    if (permitirCierre && !v.isDestroyed()) v.close();
+  });
   // Al cerrar el simulador se cierra toda la app (también los visores de manuales abiertos).
   ventanaPrincipal.on('closed', () => { ventanaPrincipal = null; app.quit(); });
 

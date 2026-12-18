@@ -19,6 +19,7 @@
 
     function setPortAttachment(att) {
       if (att !== state.portAttachment && blockIfRfOn('Intento de cambiar el accesorio del puerto PIM')) return;
+      if (att !== state.portAttachment && state.appMode === 'PIM') resetMeasurementResults();
       state.portAttachment = att;
       state.warningMessage = '';
       const labels = {
@@ -60,6 +61,7 @@
       }
       if (state.warningMessage === vnaKitBlockedTextFor('OSLNF50A-8')) state.warningMessage = '';
       if (att !== state.vnaAttachment) playTone(1150, 0.05);
+      if (att !== state.vnaAttachment && state.appMode === 'CAA') resetMeasurementResults();
       state.vnaAttachment = att;
       // Conectar el estándar pedido resuelve el aviso «Conecte el estándar …»
       if (state.warningMessage.startsWith('Error: Conecte') && state.vnaCalWizardOpen && !state.vnaCalMeasured[att]) state.warningMessage = '';

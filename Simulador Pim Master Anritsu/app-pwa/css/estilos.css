@@ -1,0 +1,187 @@
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif;
+      background: radial-gradient(circle at 25% 15%, #172033 0%, #0b1120 60%, #050811 100%);
+      color: #f1f5f9;
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .mono {
+      font-family: 'JetBrains Mono', Consolas, 'Cascadia Mono', Menlo, 'Courier New', monospace;
+    }
+
+    /* Chasis industrial realista Anritsu MW82119B */
+    .anritsu-chassis {
+      background: linear-gradient(145deg, #e1e4e8 0%, #c8cdd4 55%, #b2b8c2 100%);
+      border-radius: 26px;
+      box-shadow:
+        0 26px 65px rgba(0, 0, 0, 0.8),
+        inset 0 2px 3px rgba(255, 255, 255, 0.9),
+        inset 0 -4px 8px rgba(0, 0, 0, 0.35);
+      border: 2px solid #8a909a;
+    }
+
+    .rubber-bumper-top {
+      background: linear-gradient(180deg, #434852 0%, #2a2e35 100%);
+      border-radius: 22px 22px 6px 6px;
+      box-shadow: inset 0 2px 2px rgba(255,255,255,0.18), 0 4px 8px rgba(0,0,0,0.45);
+      border-bottom: 3px solid #1a1d22;
+    }
+    .rubber-bumper-bottom {
+      background: linear-gradient(0deg, #3e434d 0%, #262930 100%);
+      border-radius: 6px 6px 22px 22px;
+      box-shadow: inset 0 -2px 2px rgba(255,255,255,0.15), 0 -3px 6px rgba(0,0,0,0.35);
+      border-top: 3px solid #1a1d22;
+    }
+
+    .lcd-bezel {
+      background: #17191d;
+      border-radius: 8px;
+      padding: 7px;
+      box-shadow:
+        inset 0 3px 12px rgba(0, 0, 0, 0.95),
+        0 1px 1px rgba(255, 255, 255, 0.65);
+      border: 2px solid #565c66;
+    }
+
+    .lcd-screen {
+      background: #000000;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      border: 1px solid #334155;
+    }
+
+    /* Softkeys Firmware Anritsu */
+    .anritsu-softkey-right {
+      background: linear-gradient(180deg, #e5e7eb 0%, #cbd5e1 100%);
+      color: #0f172a;
+      border: 1px solid #475569;
+      border-radius: 5px 0 0 5px;
+      font-size: 10.5px;
+      font-weight: 700;
+      line-height: 1.1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.08s ease;
+      box-shadow: inset 0 1px 0 #ffffff, 0 1px 2px rgba(0,0,0,0.5);
+      padding: 1px 3px;
+    }
+    .anritsu-softkey-right:hover {
+      background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%);
+    }
+    .anritsu-softkey-right:active {
+      transform: scale(0.97);
+    }
+    .anritsu-softkey-right.active-measure {
+      background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+      color: #ffffff;
+      border-color: #fca5a5;
+      box-shadow: 0 0 10px rgba(239, 68, 68, 0.85);
+    }
+
+    .anritsu-mainkey-bottom {
+      background: linear-gradient(180deg, #f1f5f9 0%, #cbd5e1 100%);
+      color: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 5px 5px 0 0;
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: inset 0 1px 0 #fff;
+      transition: all 0.08s;
+    }
+    .anritsu-mainkey-bottom:hover {
+      background: #ffffff;
+    }
+    .anritsu-mainkey-bottom.selected {
+      background: linear-gradient(180deg, #fde047 0%, #eab308 100%);
+      border-color: #fef08a;
+      color: #000000;
+    }
+
+    /* Botones Físicos del Teclado Derecho */
+    .hw-btn {
+      background: linear-gradient(180deg, #525864 0%, #353942 100%);
+      color: #f8fafc;
+      border: 1px solid #1e2026;
+      border-radius: 6px;
+      box-shadow: 0 3px 0 #1a1c21, inset 0 1px 1px rgba(255,255,255,0.28);
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.06s, box-shadow 0.06s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .hw-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #1a1c21;
+    }
+    .hw-btn-power {
+      background: linear-gradient(180deg, #10b981 0%, #047857 100%);
+      border-color: #064e3b;
+      box-shadow: 0 3px 0 #022c22, inset 0 1px 1px rgba(255,255,255,0.4);
+    }
+    .hw-btn-shift {
+      background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
+      border-color: #1e3a8a;
+    }
+
+    /* LEDs de Hardware */
+    .led-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #334155;
+      border: 1px solid #0f172a;
+      transition: all 0.2s;
+    }
+    .led-green-on {
+      background: #22c55e;
+      box-shadow: 0 0 8px #22c55e, 0 0 14px #16a34a;
+    }
+    .led-amber-on {
+      background: #f59e0b;
+      box-shadow: 0 0 8px #f59e0b;
+    }
+    .led-red-rf {
+      background: #ef4444;
+      box-shadow: 0 0 10px #ef4444, 0 0 18px #dc2626;
+      animation: pulseRf 0.85s infinite alternate;
+    }
+    @keyframes pulseRf {
+      from { opacity: 0.75; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1.08); }
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 3px;
+    }
+  

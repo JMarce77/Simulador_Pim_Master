@@ -33,7 +33,7 @@
       }
 
       state.isMeasuring = true;
-      state.hasMeasured = true;
+      state.hasMeasured = false;
       state.lowNoiseBuffer = [];
       state.tapsDuringRun = 0;
       state.flexDuringRun = 0;
@@ -75,7 +75,8 @@
       checkCalibrationValidity();
 
       if (state.isMeasuring) {
-        state.elapsedTime += 0.12;
+        const siguiente = Math.round((state.elapsedTime + 0.12) * 100) / 100;
+        state.elapsedTime = state.appMode === 'PIM' ? Math.min(siguiente, state.testDuration) : siguiente;
 
         if (state.appMode === 'PIM') {
           if (state.pimSubMode === 'TIME') {
@@ -129,13 +130,16 @@
           generateCaaData();
         }
 
+        // Solo una muestra publicada habilita los resultados. Evaluar antes de apagar RF.
+        state.hasMeasured = state.appMode === 'CAA' ? state.caaData.length > 0 :
+          state.pimSubMode !== 'TIME' || state.timeHistory.length > 0;
+        evaluateTrainingProgress();
         if (state.appMode === 'PIM' && state.elapsedTime >= state.testDuration) {
           state.elapsedTime = state.testDuration;
           state.isMeasuring = false;   // Test vuelve a "Off" al completar Setup > Test Duration
           playTone(1550, 0.1);
         }
 
-        evaluateTrainingProgress();
         updateAllUI();
       }
     }, 120);

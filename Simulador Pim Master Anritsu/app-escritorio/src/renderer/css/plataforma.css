@@ -130,3 +130,14 @@ body.plt-dos-der:has(#trainingSidebar.hidden) .plt-banco { grid-column: 1 / 3; }
 /* Ventanas de alumnos/historial: centradas en la pantalla de los paneles, no en la unión de las dos */
 body.plt-dos-izq .plt-overlay { left: calc(var(--plt-f) * 100%); }
 body.plt-dos-der .plt-overlay { right: calc((1 - var(--plt-f)) * 100%); }
+
+/* Tablet vertical y móvil (PWA): ventanas a todo el ancho y formularios en una columna. */
+@media (max-width: 700px) {
+  .plt-overlay { padding: 12px 6px; }
+  .plt-cab, .plt-cuerpo, .plt-pie { padding-left: 12px; padding-right: 12px; }
+  .plt-form { grid-template-columns: 1fr; }
+  .plt-det { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .plt-pie { flex-wrap: wrap; }
+  .plt-hbtn { max-width: 170px; padding: 6px 9px; }
+  .plt-tabla-cont { max-height: 60vh; }
+}

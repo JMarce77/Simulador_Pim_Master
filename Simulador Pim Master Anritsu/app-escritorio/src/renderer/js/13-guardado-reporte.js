@@ -8,16 +8,16 @@
     function saveCurrentMeasurement() {
       if (!state.poweredOn) return;
       playTone(1600, 0.07);
+      if (!state.hasMeasured) {
+        showToast('Pulsa Test y espera al primer resultado antes de guardar.', { kind: 'warn', title: 'Nada que guardar' });
+        return;
+      }
       const time = new Date().toLocaleTimeString();
       if (state.appMode === 'CAA') {
         const rl = getCaaMaxReflection();
         state.savedMeasurements.push({ time, mode: `CAA-${state.caaSubMode}`, maxRlDb: rl.toFixed(1), vswr: rlToVswr(rl).toFixed(2),
           vnaCal: state.vnaCalOn ? `CAL ON (${state.vnaCalKit})` : 'CAL OFF', vnaPort: vnaAttachmentLabel() });
         showToast(`Traza guardada (Max Reflection ${rl.toFixed(1)} dB • VSWR ${rlToVswr(rl).toFixed(2)}:1)`, { kind: 'info', title: '💾 Medición guardada' });
-        return;
-      }
-      if (!state.hasMeasured) {
-        showToast('No hay medición en este modo: pulsa Test (Measure) antes de guardar.', { kind: 'warn', title: 'Nada que guardar' });
         return;
       }
       const status = state.pimSubMode === 'NOISE' ? 'N/A' : (state.peakPimDbm > state.limitLineDbm ? 'FAIL' : 'PASS');
@@ -41,15 +41,26 @@
     }
 
     function captureScreenSnapshot() {
-      playTone(1750, 0.06);
-      showToast('Captura de pantalla guardada en memoria (.png).', { kind: 'info', title: '📷 Captura' });
+      const canvas = document.getElementById('rfGraphCanvas');
+      renderGraphCanvas();
+      canvas.toBlob(blob => {
+        if (!blob) return showToast('Error al crear el PNG.', { kind: 'warn' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'Traza_PIM_' + Date.now() + '.png';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+        showToast('Descarga de la gráfica PNG iniciada.', { kind: 'info', title: 'Captura' });
+      }, 'image/png');
     }
 
     function exportFieldReport() {
       const imFreq = computeImFrequency();
       const subNames = { TIME: 'PIM vs. Time', SWEPT: 'Swept PIM', DTP: 'Distance-to-PIM', NOISE: 'Noise Floor' };
       let resultLine;
-      if (state.appMode === 'CAA') {
+      if (state.appMode === 'CAA' && !state.hasMeasured) {
+        resultLine = 'Site Master · sin medición en este modo';
+      } else if (state.appMode === 'CAA') {
         const rl = getCaaMaxReflection();
         resultLine = `Modo: Site Master Opt. 331 (${state.caaSubMode}) ${state.caaStartMhz.toFixed(1)}–${state.caaStopMhz.toFixed(1)} MHz
 Calibración OSL: ${state.vnaCalOn ? `CAL ON (kit ${VNA_CAL_KITS[state.vnaCalKit].name})` : 'CAL OFF (sin corregir)'} • VNA RF OUT: ${vnaAttachmentLabel()}

@@ -10,8 +10,8 @@
     }
 
     function setPimSubMode(sub) {
+      if (state.appMode !== 'PIM' || state.pimSubMode !== sub) resetMeasurementResults();
       state.appMode = 'PIM';
-      if (state.pimSubMode !== sub) resetMeasurementResults();
       state.pimSubMode = sub;
       state.isMeasuring = false;
       state.warningMessage = '';
@@ -26,6 +26,7 @@
     }
 
     function setCaaSubMode(sub) {
+      if (state.appMode !== 'CAA' || state.caaSubMode !== sub) resetMeasurementResults();
       state.appMode = 'CAA';
       state.caaSubMode = sub;
       generateCaaData();

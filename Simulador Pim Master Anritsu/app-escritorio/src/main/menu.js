@@ -24,7 +24,12 @@ function construirMenu(ventana, { modoDatos, pantallas }) {
               message: '¿Reiniciar el simulador?',
               detail: 'Se perderán las mediciones guardadas en memoria y el progreso del escenario actual (igual que al recargar la página original).',
             });
-            if (response === 0) ventana.webContents.reload();
+            if (response === 0) {
+              try {
+                await ventana.webContents.executeJavaScript('window.pimPlataforma?.esperarGuardado()');
+                ventana.webContents.reload();
+              } catch { dialog.showErrorBox('Historial', 'No se ha podido guardar. Reinicio cancelado.'); }
+            }
           },
         },
         { type: 'separator' },

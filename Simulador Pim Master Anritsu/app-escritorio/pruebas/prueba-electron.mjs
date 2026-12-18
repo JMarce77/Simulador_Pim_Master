@@ -9,14 +9,14 @@ import { fileURLToPath } from 'node:url';
 
 const [exe, fase = 'completa', ...extra] = process.argv.slice(2);
 const DIR = path.dirname(fileURLToPath(import.meta.url));
-const PUERTO = 9333;
+const PUERTO = Number(process.env.PIM_PUERTO || 9339);
 const resultados = [];
 const ok = (nombre, cond, detalle = '') => { resultados.push({ nombre, ok: !!cond, detalle }); console.log(`${cond ? 'OK  ' : 'FALLO'} ${nombre}${detalle ? ' — ' + detalle : ''}`); };
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const args = [...extra, `--remote-debugging-port=${PUERTO}`];
+const args = ['--enable-logging', '--depuracion', ...extra, `--remote-debugging-port=${PUERTO}`];
 const t0 = Date.now();
-const proc = spawn(exe, args, { stdio: ['ignore', 'pipe', 'pipe'] });
+const proc = spawn(path.resolve(exe), args);
 let salidaProc = '';
 proc.stdout.on('data', (d) => (salidaProc += d));
 proc.stderr.on('data', (d) => (salidaProc += d));
@@ -31,7 +31,7 @@ for (let i = 0; i < 120 && !pagina; i++) {
   pagina = (await objetivos()).find((t) => t.type === 'page' && t.url.startsWith('app://simulador/'));
   if (!pagina) await dormir(250);
 }
-if (!pagina) { console.log('No se encontró la página. Salida:\n' + salidaProc); proc.kill(); process.exit(2); }
+if (!pagina) { console.log('No se encontró la página.', exe, args, codigoSalida, 'Salida:\n' + salidaProc); proc.kill(); process.exit(2); }
 ok('Apertura de la aplicación (ventana con app://simulador/index.html)', true, `${Date.now() - t0} ms`);
 
 const ws = new WebSocket(pagina.webSocketDebuggerUrl);
@@ -94,7 +94,7 @@ if (fase === 'persistencia') {
 
   // 3. API: información, almacenamiento, documentación, servicios futuros
   const info = await evaluar('window.pimApp.info()');
-  ok('Información de la app', info.version === (process.env.PIM_VERSION || '1.2.0'), `${info.nombre} ${info.version} · Electron ${info.electron} · datos: ${info.modoDatos}`);
+  ok('Información de la app', info.version === (process.env.PIM_VERSION || '1.2.2'), `${info.nombre} ${info.version} · Electron ${info.electron} · datos: ${info.modoDatos}`);
   await evaluar("window.pimApp.almacen.guardar('prueba_persistencia', {marca:'PIM-1', n:[1,2,3]})");
   ok('Almacenamiento: guardar/leer', JSON.stringify(await evaluar("window.pimApp.almacen.leer('prueba_persistencia')")) === '{"marca":"PIM-1","n":[1,2,3]}');
   const claveMala = await evaluar("window.pimApp.almacen.guardar('../x', 1).then(()=> 'aceptada').catch(()=> 'rechazada')");
@@ -149,6 +149,10 @@ if (fase === 'persistencia') {
   ok('Reglas de seguridad E9 (2 violaciones intencionadas detectadas)', log.some((l) => /^E9 6\/6 .*violaciones=2/.test(l)));
 
   // 5B. Puerto VNA RF OUT (Opt. 331): kits Anritsu OSLN50A-8/OSLNF50A-8, Shift + Cal, OSL, carta de Smith, E0 y E8
+  // Necesita un simulador recién abierto (E0/E8 sin completar y 0 violaciones): se recarga la página.
+  await cdp('Page.reload', { ignoreCache: true });
+  for (let i = 0; i < 80; i++) { await dormir(150); if ((await evaluar("document.readyState==='complete' && typeof state==='object' && state.activeScenarioIdx===1 && state.safetyViolations===0").catch(() => false))) break; }
+  await dormir(800);
   const driverOsl = fs.readFileSync(path.join(DIR, 'driver_osl_vna.js'), 'utf8');
   const osl = await evaluar(driverOsl);
   osl.forEach((r) => ok('OSL VNA: ' + r.nombre, r.ok, r.detalle));
